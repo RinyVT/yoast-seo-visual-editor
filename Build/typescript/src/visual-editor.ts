@@ -4,9 +4,13 @@ import Panel, { TOGGLE_SELECTOR } from "@maxserv/yoast-seo-visual-editor/visual-
 import { onMessage } from "@typo3/visual-editor/Shared/iframe-messaging.js"
 import { showHiddenActive } from "@typo3/visual-editor/Shared/local-stores.js"
 import analysis from "@yoast/yoast-seo-for-typo3/analysis.js"
+import AnalysisResult from "@yoast/yoast-seo-for-typo3/analysis-result.js"
 import { getResult } from "@yoast/yoast-seo-for-typo3/helpers/results.js"
+import "@yoast/yoast-seo-for-typo3/insights.js"
+import StatusIcon from "@yoast/yoast-seo-for-typo3/status-icon.js"
 import store from "@yoast/yoast-seo-for-typo3/store.js"
 import { State, YoastAnalysis, YoastAnalysisResultItem, YoastConfig } from "@yoast/yoast-seo-for-typo3/types/yoast"
+import YoastConfiguration from "@yoast/yoast-seo-for-typo3/yoast-configuration.js"
 import yoastPlugin from "@yoast/yoast-seo-for-typo3/yoast-plugin.js"
 
 /**
@@ -27,6 +31,11 @@ class VisualEditor {
     this.iframe = document.querySelector<HTMLIFrameElement>("iframe.visual-editor-iframe")
     // Initialise first: the panel reads the stored configuration
     yoastPlugin.initialize(configuration, this.bodyLoader())
+    if (!YoastConfiguration.isAnalysisEnabled()) {
+      // yoastPlugin skips these then, but a page navigated to later may have the analysis enabled
+      new StatusIcon().init()
+      new AnalysisResult().init()
+    }
     this.panel = new Panel(this.iframe)
     if (!this.iframe) return
     this.highlighter = new Highlighter(this.iframe)
@@ -40,6 +49,12 @@ class VisualEditor {
     showHiddenActive.addEventListener("change", () => this.scheduleRefresh())
     document.addEventListener("yoast-marker-change", (event) => this.onMarkerChange((event as CustomEvent).detail))
     store.subscribe((state) => this.onStateChange(state))
+    // Dispatched after the visual editor saved page fields, e.g. the title the preview shows
+    const onPageSaved = () => this.reload()
+    window.top?.document.addEventListener("typo3:pagetree:refresh", onPageSaved)
+    window.addEventListener("pagehide", () => window.top?.document.removeEventListener("typo3:pagetree:refresh", onPageSaved), {
+      once: true,
+    })
   }
 
   private bodyLoader(): (() => Promise<string>) | undefined {
@@ -56,7 +71,12 @@ class VisualEditor {
     this.activeMarkerId = null
 
     await this.docHeaderSwapped()
+    // Before syncing the panel, which reads the new page's configuration
+    this.reload()
     this.panel?.sync()
+  }
+
+  private reload(): void {
     const configuration = document.querySelector<HTMLElement>(TOGGLE_SELECTOR)?.dataset["yoastConfiguration"]
     if (configuration) {
       yoastPlugin.reload(JSON.parse(configuration), this.bodyLoader())
@@ -83,7 +103,7 @@ class VisualEditor {
   private async refresh(): Promise<void> {
     const doc = this.iframe?.contentDocument
     // The initial analysis still needs the title, URL etc. from the frontend request
-    if (!doc || !store.getState().content) return
+    if (!doc || !store.getState().content || !YoastConfiguration.isAnalysisEnabled()) return
 
     store.updateContent({ body: extractBody(doc) })
     await analysis.refresh()

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<xliff version="1.0">
+    <file source-language="en" datatype="plaintext" original="messages" date="2026-12-08T12:00:00Z"
+          product-name="yoast_seo_visual_editor">
+        <header/>
+        <body>
+            <trans-unit id="analysis" resname="analysis">
+                <source>Analysis</source>
+            </trans-unit>
+            <trans-unit id="seo" resname="seo">
+                <source>SEO</source>
+            </trans-unit>
+            <trans-unit id="readability" resname="readability">
+                <source>Readability</source>
+            </trans-unit>
+            <trans-unit id="inclusiveLanguage" resname="inclusiveLanguage">
+                <source>Inclusive language</source>
+            </trans-unit>
+            <trans-unit id="preview" resname="preview">
+                <source>Preview</source>
+            </trans-unit>
+            <trans-unit id="titleWidth" resname="titleWidth">
+                <source>SEO title width</source>
+            </trans-unit>
+            <trans-unit id="descriptionLength" resname="descriptionLength">
+                <source>Meta description length</source>
+            </trans-unit>
+            <trans-unit id="editSeoFields" resname="editSeoFields">
+                <source>Edit SEO fields</source>
+            </trans-unit>
+            <trans-unit id="resize" resname="resize">
+                <source>Resize Yoast SEO panel</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

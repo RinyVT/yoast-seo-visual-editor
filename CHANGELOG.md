@@ -9,3 +9,8 @@ All notable changes to this project are documented in this file, following
 
 - Yoast SEO analysis panel in the visual editor, re-analysed while editing
 - Highlighting of assessment marks in the visual editor iframe
+- Analysis, Preview and Insights tabs in the panel
+- Snippet preview with title width and description length, refreshed after saving page fields
+- "Edit SEO fields" link to a page properties form limited to the Yoast SEO fields
+- Resizable panel; the width is remembered per browser
+- Panel also shown for pages with only the snippet preview enabled

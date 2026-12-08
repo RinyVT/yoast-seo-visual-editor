@@ -1,13 +1,59 @@
-.yoast-visual-editor-panel {
+/* Two classes to beat yoast_seo's .yoast-seo padding, which pushes the resize handle off the edge */
+.yoast-seo.yoast-visual-editor-panel {
   position: fixed;
   right: 0;
   bottom: 0;
-  width: 400px;
-  overflow: auto;
+  display: flex;
+  width: var(--yoast-visual-editor-width, 400px);
   z-index: 100;
-  padding: 16px;
+  padding: 0;
   background: var(--typo3-surface-container-low, #f4f4f4);
   border-left: 1px solid var(--typo3-component-border-color, #d7d7d7);
+}
+
+.yoast-seo.yoast-visual-editor-panel[hidden] {
+  display: none;
+}
+
+.yoast-visual-editor-panel-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  padding: 16px;
+}
+
+.yoast-visual-editor-resize {
+  flex: 0 0 6px;
+  margin-left: -3px;
+  cursor: col-resize;
+  touch-action: none;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.yoast-visual-editor-resize:hover,
+.yoast-visual-editor-resize:focus-visible,
+.yoast-visual-editor-resizing .yoast-visual-editor-resize {
+  background-color: var(--typo3-component-primary-color, #0078e6);
+  outline: none;
+}
+
+.yoast-visual-editor-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* Keeps the pointer events from disappearing into the editor iframe */
+.yoast-visual-editor-resizing iframe {
+  pointer-events: none;
+}
+
+.yoast-visual-editor-panel .tab-content {
+  padding-top: 16px;
+}
+
+/* The desktop preview is wider than the panel */
+.yoast-visual-editor-panel .yoast-seo-snippet-preview {
+  overflow-x: auto;
 }
 
 .yoast-visual-editor-panel .yoast-seo-score-bar {

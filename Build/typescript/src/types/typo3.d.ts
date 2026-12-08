@@ -6,3 +6,14 @@ declare module "@typo3/visual-editor/Shared/iframe-messaging.js" {
 declare module "@typo3/visual-editor/Shared/local-stores.js" {
   export const showHiddenActive: EventTarget & { get(): boolean }
 }
+
+declare module "@typo3/backend/storage/client.js" {
+  const Client: {
+    get(key: string): string | null
+    set(key: string, value: string): void
+    unset(key: string): void
+  }
+  export default Client
+}
+
+declare const TYPO3: { lang?: Record<string, string> }

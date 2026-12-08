@@ -1,8 +1,8 @@
 # Yoast SEO for TYPO3: Visual editor
 
-Shows the [Yoast SEO](https://github.com/Yoast/Yoast-SEO-for-TYPO3) analysis in the
-[visual editor](https://github.com/FriendsOfTYPO3/visual-editor) and highlights assessment
-findings in the edited page.
+Shows the [Yoast SEO](https://github.com/Yoast/Yoast-SEO-for-TYPO3) analysis, snippet preview
+and insights in the [visual editor](https://github.com/FriendsOfTYPO3/visual-editor) and
+highlights assessment findings in the edited page.
 
 ## Requirements
 
@@ -17,7 +17,8 @@ composer require maxserv/yoast-seo-visual-editor
 ```
 
 A "Yoast SEO" button appears in the visual editor's doc header for pages where the Yoast
-analysis is enabled.
+analysis or snippet preview is enabled. It opens a resizable panel with the tabs Analysis,
+Preview and Insights.
 
 ## Development
 
