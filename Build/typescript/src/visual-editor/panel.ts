@@ -1,92 +1,28 @@
-import Client from "@typo3/backend/storage/client.js"
+import initializeResize, { WIDTH_PROPERTY } from "@maxserv/yoast-seo-visual-editor/visual-editor/resize-handle.js"
+import BrowserSession from "@typo3/backend/storage/browser-session.js"
 import { setAttributes } from "@yoast/yoast-seo-for-typo3/helpers/attributes.js"
 import { getResult } from "@yoast/yoast-seo-for-typo3/helpers/results.js"
 import store from "@yoast/yoast-seo-for-typo3/store.js"
+import { State } from "@yoast/yoast-seo-for-typo3/types/yoast"
 import YoastConfiguration from "@yoast/yoast-seo-for-typo3/yoast-configuration.js"
 
 export const TOGGLE_SELECTOR = "[data-yoast-visual-editor-toggle]"
 
-const PANEL_STATE_KEY = "yoast-seo-visual-editor-panel"
-const WIDTH_KEY = "yoast-seo-visual-editor.width"
-const WIDTH_PROPERTY = "--yoast-visual-editor-width"
-const DEFAULT_WIDTH = 400
-const MIN_WIDTH = 320
-const MAX_WIDTH_RATIO = 0.6
-const KEYBOARD_STEP = 16
-const TAB_ID_PREFIX = "yoast-visual-editor-tab-"
-
-const label = (key: string): string => TYPO3.lang?.["yoast-seo-visual-editor." + key] ?? key
-
-const escape = (value: string): string =>
-  value.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`)
-
-const scoreIcon = (type: string): string =>
-  `<yoast-status-icon class="yoast-seo-score-bar--analysis yoast-seo-page" result-type="${type}" text="true"></yoast-status-icon>`
-
-const resultCard = (type: string): string => `<div class="card mb-3" data-yoast-card="${type}">
-  <div class="card-header"><h3 class="card-title m-0">${label(type)}</h3></div>
-  <div class="card-body"><yoast-analysis-result result-type="${type}" marks-button-status="enabled"></yoast-analysis-result></div>
-</div>`
-
-const previewPane = (): string => `<div class="yoast-seo-snippet-preview mb-3">
-  <yoast-snippet-preview title="" description=""></yoast-snippet-preview>
-</div>
-<div class="mb-3">
-  <div class="form-label">${label("titleWidth")}</div>
-  <yoast-title-progress-bar></yoast-title-progress-bar>
-</div>
-<div class="mb-3">
-  <div class="form-label">${label("descriptionLength")}</div>
-  <yoast-description-progress-bar></yoast-description-progress-bar>
-</div>
-<div data-yoast-edit-link></div>`
-
-// Same markup as the yoast_seo Insights form element
-const insightsPane = (): string => `<div class="yoastSeo-insights">
-  <yoast-insights></yoast-insights>
-  <div class="yoast-insights-row"><yoast-flesch-reading-score></yoast-flesch-reading-score></div>
-  <div class="yoast-insights-row"><yoast-reading-time></yoast-reading-time><yoast-word-count></yoast-word-count></div>
-</div>`
-
-const analysisTypes = (): string[] =>
-  ["seo", "readability"].concat(YoastConfiguration.isInclusiveLanguageEnabled() ? ["inclusiveLanguage"] : [])
-
-const TABS: Record<string, () => string> = {
-  analysis: () => analysisTypes().map(resultCard).join(""),
-  preview: previewPane,
-  insights: insightsPane,
-}
-
-// data-bs-* for v13; data-typo3-tab for v14, whose tab.js only migrates tabs present on DOM ready
-const tabItem = (name: string, active: boolean): string => `<li class="nav-item" role="presentation">
-  <button type="button" class="nav-link${active ? " active" : ""}" role="tab" data-bs-toggle="tab"
-    data-bs-target="#${TAB_ID_PREFIX}${name}" data-typo3-tab="#${TAB_ID_PREFIX}${name}" aria-controls="${TAB_ID_PREFIX}${name}"
-    aria-selected="${active}" data-yoast-tab="${name}">${label(name)}</button>
-</li>`
-
-const tabPane = (name: string, active: boolean): string =>
-  `<div class="tab-pane${active ? " active" : ""}" role="tabpanel" id="${TAB_ID_PREFIX}${name}">${TABS[name]!()}</div>`
+const STATE_KEY = "yoast-seo-visual-editor-panel"
 
 /**
  * The Yoast SEO panel next to the editor iframe, toggled by the doc header button.
- * Reads the stored configuration, so create it after yoastPlugin.initialize().
+ * Its markup is rendered by VisualEditorButtonBarListener (Templates/Panel.html).
  */
 export default class Panel {
-  private readonly iframe: HTMLIFrameElement | null
-  private readonly element: HTMLElement
-  private readonly handle: HTMLElement
+  private readonly element = document.querySelector<HTMLElement>(".yoast-visual-editor-panel")!
 
-  constructor(iframe: HTMLIFrameElement | null) {
-    this.iframe = iframe
-    this.element = this.render()
-    this.handle = this.element.querySelector<HTMLElement>(".yoast-visual-editor-resize")!
-    this.hideEmptyInclusiveLanguage()
-    this.showLoadingWithoutAnalysis()
-    this.updateProgressBars()
-    this.initializeResize()
-    this.applyWidth(Number(Client.get(WIDTH_KEY)) || DEFAULT_WIDTH)
+  constructor(private readonly iframe: HTMLIFrameElement | null) {
+    initializeResize(this.element.querySelector<HTMLElement>(".yoast-visual-editor-resize")!)
+    this.onStateChange(store.getState())
+    store.subscribe((state) => this.onStateChange(state))
     this.applyAvailability()
-    this.setOpen(this.readState() === "open")
+    this.setOpen(BrowserSession.get(STATE_KEY) === "open")
 
     // Delegated, because the visual editor replaces the doc header on navigation
     document.addEventListener("click", (event) => {
@@ -102,58 +38,6 @@ export default class Panel {
     })
   }
 
-  private render(): HTMLElement {
-    const names = Object.keys(TABS)
-    const panel = document.createElement("aside")
-    panel.className = "yoast-seo yoast-visual-editor-panel"
-    panel.innerHTML = `<div class="yoast-visual-editor-resize" role="separator" aria-orientation="vertical"
-  tabindex="0" aria-label="${label("resize")}" aria-valuemin="${MIN_WIDTH}"></div>
-<div class="yoast-visual-editor-panel-body">
-  <div class="yoast-seo-score-bar mb-3">${analysisTypes().map(scoreIcon).join("")}</div>
-  <div class="tab-wrapper">
-    <ul class="nav nav-tabs" role="tablist">${names.map((name, i) => tabItem(name, i === 0)).join("")}</ul>
-    <div class="tab-content">${names.map((name, i) => tabPane(name, i === 0)).join("")}</div>
-  </div>
-</div>`
-    document.body.append(panel)
-    return panel
-  }
-
-  private hideEmptyInclusiveLanguage(): void {
-    const card = this.element.querySelector<HTMLElement>('[data-yoast-card="inclusiveLanguage"]')
-    if (!card) return
-    card.hidden = true
-    store.subscribe((state) => {
-      card.hidden = !(
-        state.analysis && getResult(state.analysis, "inclusiveLanguage", null)?.results.some((item) => item.text)
-      )
-    })
-  }
-
-  // The components render their loading state without results, e.g. after navigating to another page
-  private showLoadingWithoutAnalysis(): void {
-    store.subscribe((state) => {
-      if (state.analysis) return
-      this.element
-        .querySelectorAll("yoast-analysis-result")
-        // r2wc ignores a removed attribute
-        .forEach((element) => element.setAttribute("analysis", "null"))
-      this.element
-        .querySelectorAll("yoast-status-icon")
-        .forEach((element) => element.setAttribute("analysis-done", "false"))
-    })
-  }
-
-  // yoast_seo feeds these from the FormEngine fields, which the visual editor does not have
-  private updateProgressBars(): void {
-    const title = this.element.querySelector<HTMLElement>("yoast-title-progress-bar")!
-    const description = this.element.querySelector<HTMLElement>("yoast-description-progress-bar")!
-    store.subscribe((state) => {
-      setAttributes(title, { title: state.content?.title ?? "" })
-      setAttributes(description, { description: state.content?.metadata.description ?? "" })
-    })
-  }
-
   /**
    * Re-applies the state to a doc header the visual editor swapped in; hidden
    * when the new page has no toggle, i.e. no Yoast SEO
@@ -161,54 +45,66 @@ export default class Panel {
   public sync(): void {
     const available = document.querySelector(TOGGLE_SELECTOR) !== null
     this.applyAvailability()
-    this.setOpen(available && this.readState() === "open", available)
+    this.setOpen(available && BrowserSession.get(STATE_KEY) === "open", available)
   }
 
+  private onStateChange(state: State): void {
+    if (!state.analysis) {
+      // The components only show their loading state without results, e.g. after navigating to another page;
+      // r2wc ignores a removed attribute
+      this.element
+        .querySelectorAll("yoast-analysis-result")
+        .forEach((element) => element.setAttribute("analysis", "null"))
+      this.element
+        .querySelectorAll("yoast-status-icon")
+        .forEach((element) => element.setAttribute("analysis-done", "false"))
+    }
+    const inclusiveLanguage = this.element.querySelector<HTMLElement>('[data-yoast-card="inclusiveLanguage"]')
+    if (inclusiveLanguage) {
+      inclusiveLanguage.hidden = !(
+        state.analysis && getResult(state.analysis, "inclusiveLanguage", null)?.results.some((item) => item.text)
+      )
+    }
+    // yoast_seo feeds these from the FormEngine fields, which the visual editor does not have
+    setAttributes(this.element.querySelector("yoast-title-progress-bar")!, {
+      title: state.content?.title ?? "",
+    })
+    setAttributes(this.element.querySelector("yoast-description-progress-bar")!, {
+      description: state.content?.metadata.description ?? "",
+    })
+  }
+
+  // Visibility of tabs and score bar is up to the CSS, based on these flags
   private applyAvailability(): void {
     const toggle = document.querySelector<HTMLElement>(TOGGLE_SELECTOR)
-    const analysisEnabled = YoastConfiguration.isAnalysisEnabled()
-    const visible: Record<string, boolean> = {
-      analysis: analysisEnabled,
-      preview: toggle?.dataset["yoastSnippetPreview"] === "1",
-      insights: analysisEnabled,
+    const analysis = YoastConfiguration.isAnalysisEnabled()
+    const preview = toggle?.dataset["yoastSnippetPreview"] === "1"
+    this.element.dataset["analysis"] = String(analysis)
+    this.element.dataset["preview"] = String(preview)
+
+    const active = this.element.querySelector<HTMLElement>(".nav-link.active")?.dataset["yoastTab"]
+    if (!analysis && active !== "preview") {
+      this.activate("preview")
+    } else if (!preview && active === "preview") {
+      this.activate("analysis")
     }
-    const tabs = Array.from(this.element.querySelectorAll<HTMLElement>("[data-yoast-tab]"))
-    for (const tab of tabs) {
-      const isVisible = visible[tab.dataset["yoastTab"]!] ?? false
-      tab.parentElement!.hidden = !isVisible
-      this.element.querySelector<HTMLElement>("#" + tab.getAttribute("aria-controls"))!.hidden = !isVisible
+
+    const editLink = this.element.querySelector<HTMLElement>("[data-yoast-edit-link]")!
+    const editLinkAttributes = toggle?.dataset["yoastEditLink"]
+    editLink.hidden = !editLinkAttributes
+    if (editLinkAttributes) {
+      setAttributes(editLink, JSON.parse(editLinkAttributes))
     }
-    this.element.querySelector<HTMLElement>(".yoast-seo-score-bar")!.hidden = !analysisEnabled
-    this.element.querySelector<HTMLElement>(".nav-tabs")!.hidden = tabs.filter((tab) => !tab.parentElement!.hidden).length < 2
-    const firstVisible = tabs.find((tab) => !tab.parentElement!.hidden)
-    if (firstVisible && !tabs.some((tab) => tab.classList.contains("active") && !tab.parentElement!.hidden)) {
-      this.activate(firstVisible, tabs)
-    }
-    this.renderEditLink(toggle)
   }
 
   // Without the tab module, which may not be loaded yet
-  private activate(tab: HTMLElement, tabs: HTMLElement[]): void {
-    for (const other of tabs) {
-      const active = other === tab
-      other.classList.toggle("active", active)
-      other.setAttribute("aria-selected", String(active))
-      this.element.querySelector("#" + other.getAttribute("aria-controls"))!.classList.toggle("active", active)
-    }
-  }
-
-  private renderEditLink(toggle: HTMLElement | null): void {
-    const container = this.element.querySelector<HTMLElement>("[data-yoast-edit-link]")!
-    const editUrl = toggle?.dataset["yoastEditUrl"]
-    const contextualUrl = toggle?.dataset["yoastContextualEditUrl"]
-    if (!editUrl) {
-      container.innerHTML = ""
-    } else if (contextualUrl) {
-      container.innerHTML = `<typo3-backend-contextual-record-edit-trigger class="btn btn-default btn-sm"
-        url="${escape(contextualUrl)}" edit-url="${escape(editUrl)}">${label("editSeoFields")}</typo3-backend-contextual-record-edit-trigger>`
-    } else {
-      container.innerHTML = `<a class="btn btn-default btn-sm" href="${escape(editUrl)}">${label("editSeoFields")}</a>`
-    }
+  private activate(name: string): void {
+    this.element.querySelectorAll<HTMLElement>("[data-yoast-tab]").forEach((tab) => {
+      const active = tab.dataset["yoastTab"] === name
+      tab.classList.toggle("active", active)
+      tab.setAttribute("aria-selected", String(active))
+      this.element.querySelector(`[data-yoast-pane="${tab.dataset["yoastTab"]}"]`)!.classList.toggle("active", active)
+    })
   }
 
   private setOpen(open: boolean, persist: boolean = true): void {
@@ -226,70 +122,10 @@ export default class Panel {
     const toggle = document.querySelector(TOGGLE_SELECTOR)
     toggle?.classList.toggle("active", open)
     toggle?.setAttribute("aria-pressed", String(open))
-    if (persist) this.writeState(open ? "open" : "closed")
+    if (persist) BrowserSession.set(STATE_KEY, open ? "open" : "closed")
   }
 
   private switchOffMarks(): void {
     document.dispatchEvent(new CustomEvent("yoast-marker-change", { detail: { active: false } }))
-  }
-
-  private initializeResize(): void {
-    let startX = 0
-    let startWidth = 0
-    const move = (event: PointerEvent) => this.applyWidth(startWidth + startX - event.clientX)
-    const stop = () => {
-      this.handle.removeEventListener("pointermove", move)
-      document.body.classList.remove("yoast-visual-editor-resizing")
-      Client.set(WIDTH_KEY, String(this.width()))
-    }
-    this.handle.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0) return
-      event.preventDefault()
-      startX = event.clientX
-      startWidth = this.width()
-      this.handle.setPointerCapture(event.pointerId)
-      this.handle.addEventListener("pointermove", move)
-      this.handle.addEventListener("pointerup", stop, { once: true })
-      document.body.classList.add("yoast-visual-editor-resizing")
-    })
-    this.handle.addEventListener("keydown", (event) => {
-      const step = { ArrowLeft: KEYBOARD_STEP, ArrowRight: -KEYBOARD_STEP }[event.key]
-      if (step === undefined) return
-      event.preventDefault()
-      this.applyWidth(this.width() + step)
-      Client.set(WIDTH_KEY, String(this.width()))
-    })
-    this.handle.addEventListener("dblclick", () => {
-      Client.unset(WIDTH_KEY)
-      this.applyWidth(DEFAULT_WIDTH)
-    })
-  }
-
-  private width(): number {
-    return Number(this.handle.getAttribute("aria-valuenow"))
-  }
-
-  private applyWidth(width: number): void {
-    const maxWidth = Math.max(MIN_WIDTH, Math.round(window.innerWidth * MAX_WIDTH_RATIO))
-    const clamped = Math.round(Math.min(Math.max(width, MIN_WIDTH), maxWidth))
-    document.documentElement.style.setProperty(WIDTH_PROPERTY, clamped + "px")
-    this.handle.setAttribute("aria-valuenow", String(clamped))
-    this.handle.setAttribute("aria-valuemax", String(maxWidth))
-  }
-
-  private readState(): string | null {
-    try {
-      return window.sessionStorage.getItem(PANEL_STATE_KEY)
-    } catch {
-      return null
-    }
-  }
-
-  private writeState(state: string): void {
-    try {
-      window.sessionStorage.setItem(PANEL_STATE_KEY, state)
-    } catch {
-      // Storage unavailable; the panel just starts closed next time
-    }
   }
 }

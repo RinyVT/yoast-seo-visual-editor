@@ -47,6 +47,12 @@
   pointer-events: none;
 }
 
+/* Flags set by panel.ts; with the analysis disabled only the preview is left, so no tabs are needed */
+.yoast-visual-editor-panel[data-analysis="false"] :is(.yoast-seo-score-bar, .nav-tabs),
+.yoast-visual-editor-panel[data-preview="false"] :is(.nav-item:has([data-yoast-tab="preview"]), [data-yoast-pane="preview"]) {
+  display: none;
+}
+
 .yoast-visual-editor-panel .tab-content {
   padding-top: 16px;
 }

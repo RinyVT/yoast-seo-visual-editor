@@ -1,0 +1,75 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<aside class="yoast-seo yoast-visual-editor-panel" hidden>
+    <div class="yoast-visual-editor-resize" role="separator" aria-orientation="vertical" tabindex="0"
+         aria-label="{f:translate(key: '{lll}resize')}"></div>
+    <div class="yoast-visual-editor-panel-body">
+        <div class="yoast-seo-score-bar mb-3">
+            <f:for each="{analysisTypes}" as="type">
+                <yoast-status-icon class="yoast-seo-score-bar--analysis yoast-seo-page" result-type="{type}" text="true"></yoast-status-icon>
+            </f:for>
+        </div>
+        <div class="tab-wrapper">
+            <ul class="nav nav-tabs" role="tablist">
+                <f:for each="{0: 'analysis', 1: 'preview', 2: 'insights'}" as="tab" iteration="i">
+                    <li class="nav-item" role="presentation">
+                        <f:comment><!-- data-bs-* for v13; data-typo3-tab for v14 --></f:comment>
+                        <button type="button" class="nav-link{f:if(condition: i.isFirst, then: ' active')}" role="tab"
+                                data-bs-toggle="tab" data-bs-target="#yoast-visual-editor-tab-{tab}"
+                                data-typo3-tab="#yoast-visual-editor-tab-{tab}" aria-controls="yoast-visual-editor-tab-{tab}"
+                                aria-selected="{f:if(condition: i.isFirst, then: 'true', else: 'false')}"
+                                data-yoast-tab="{tab}">
+                            <f:if condition="{tab} == 'insights'">
+                                <f:then><f:translate key="LLL:EXT:yoast_seo/Resources/Private/Language/TCA.xlf:pages.palettes.insights"/></f:then>
+                                <f:else><f:translate key="{lll}{tab}"/></f:else>
+                            </f:if>
+                        </button>
+                    </li>
+                </f:for>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane active" role="tabpanel" id="yoast-visual-editor-tab-analysis" data-yoast-pane="analysis">
+                    <f:for each="{analysisTypes}" as="type">
+                        <div class="card mb-3" data-yoast-card="{type}">
+                            <div class="card-header"><h3 class="card-title m-0"><f:translate key="{lll}{type}"/></h3></div>
+                            <div class="card-body">
+                                <yoast-analysis-result result-type="{type}" marks-button-status="enabled"></yoast-analysis-result>
+                            </div>
+                        </div>
+                    </f:for>
+                </div>
+                <div class="tab-pane" role="tabpanel" id="yoast-visual-editor-tab-preview" data-yoast-pane="preview">
+                    <div class="yoast-seo-snippet-preview mb-3">
+                        <yoast-snippet-preview title="" description=""></yoast-snippet-preview>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-label"><f:translate key="{lll}titleWidth"/></div>
+                        <yoast-title-progress-bar></yoast-title-progress-bar>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-label"><f:translate key="{lll}descriptionLength"/></div>
+                        <yoast-description-progress-bar></yoast-description-progress-bar>
+                    </div>
+                    <f:if condition="{isTypo3V13}">
+                        <f:then>
+                            <a class="btn btn-default btn-sm" data-yoast-edit-link hidden><f:translate key="{lll}editSeoFields"/></a>
+                        </f:then>
+                        <f:else>
+                            <typo3-backend-contextual-record-edit-trigger class="btn btn-default btn-sm" data-yoast-edit-link hidden>
+                                <f:translate key="{lll}editSeoFields"/>
+                            </typo3-backend-contextual-record-edit-trigger>
+                        </f:else>
+                    </f:if>
+                </div>
+                <f:comment><!-- Same markup as the yoast_seo Insights form element --></f:comment>
+                <div class="tab-pane" role="tabpanel" id="yoast-visual-editor-tab-insights" data-yoast-pane="insights">
+                    <div class="yoastSeo-insights">
+                        <yoast-insights></yoast-insights>
+                        <div class="yoast-insights-row"><yoast-flesch-reading-score></yoast-flesch-reading-score></div>
+                        <div class="yoast-insights-row"><yoast-reading-time></yoast-reading-time><yoast-word-count></yoast-word-count></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
+</html>

@@ -20,13 +20,15 @@ use TYPO3\CMS\Backend\Template\Components\Buttons\GenericButton;
 use TYPO3\CMS\Backend\Template\Components\ModifyButtonBarEvent;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Configuration\Features;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Information\Typo3Version;
-use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\View\ViewFactoryData;
+use TYPO3\CMS\Core\View\ViewFactoryInterface;
 use YoastSeoForTypo3\YoastSeo\Dto\RequestData;
 use YoastSeoForTypo3\YoastSeo\Service\PageLayoutHeader\PageDataService;
 use YoastSeoForTypo3\YoastSeo\Service\PageLayoutHeader\VisibilityChecker;
@@ -40,19 +42,7 @@ final class VisualEditorButtonBarListener
 {
     private const VISUAL_EDITOR_MODULE = 'web_edit';
     private const LANGUAGE_FILE = 'LLL:EXT:yoast_seo_visual_editor/Resources/Private/Language/locallang.xlf:';
-    private const LABELS = [
-        // BackendModule.xlf:analysis is defined twice; its "Analysis results" wins
-        'analysis' => self::LANGUAGE_FILE . 'analysis',
-        'insights' => 'LLL:EXT:yoast_seo/Resources/Private/Language/TCA.xlf:pages.palettes.insights',
-        'seo' => self::LANGUAGE_FILE . 'seo',
-        'readability' => self::LANGUAGE_FILE . 'readability',
-        'inclusiveLanguage' => self::LANGUAGE_FILE . 'inclusiveLanguage',
-        'preview' => self::LANGUAGE_FILE . 'preview',
-        'titleWidth' => self::LANGUAGE_FILE . 'titleWidth',
-        'descriptionLength' => self::LANGUAGE_FILE . 'descriptionLength',
-        'editSeoFields' => self::LANGUAGE_FILE . 'editSeoFields',
-        'resize' => self::LANGUAGE_FILE . 'resize',
-    ];
+    private const PANEL_TEMPLATE = 'EXT:yoast_seo_visual_editor/Resources/Private/Templates/Panel.html';
 
     private bool $isInitialized = false;
 
@@ -65,6 +55,8 @@ final class VisualEditorButtonBarListener
         private readonly PageRenderer $pageRenderer,
         private readonly UriBuilder $uriBuilder,
         private readonly Typo3Version $typo3Version,
+        private readonly ViewFactoryInterface $viewFactory,
+        private readonly Features $features,
     ) {}
 
     public function __invoke(ModifyButtonBarEvent $event): void
@@ -99,7 +91,8 @@ final class VisualEditorButtonBarListener
             if (!$this->isTypo3V13()) {
                 $this->pageRenderer->loadJavaScriptModule('@typo3/backend/element/contextual-record-edit-trigger.js');
             }
-            $this->pageRenderer->addInlineLanguageLabelArray($this->getLabels());
+            // The visual editor only swaps the doc header on navigation, so the panel outlives it
+            $this->pageRenderer->addFooterData($this->renderPanel($request));
         }
 
         $attributes = [
@@ -112,10 +105,14 @@ final class VisualEditorButtonBarListener
             'data-yoast-snippet-preview' => $this->visibilityChecker->isSnippetPreviewEnabled($pageId, $currentPage) ? '1' : '0',
         ];
         if ($this->isPageEditable($pageId, $languageId)) {
-            $attributes['data-yoast-edit-url'] = $this->buildEditUrl('record_edit', $request, (int)$currentPage['uid']);
-            if (!$this->isTypo3V13()) {
-                $attributes['data-yoast-contextual-edit-url'] = $this->buildEditUrl('record_edit_contextual', $request, (int)$currentPage['uid']);
-            }
+            $editUrl = $this->buildEditUrl('record_edit', $request, (int)$currentPage['uid']);
+            // Attributes of the edit link in Panel.html
+            $attributes['data-yoast-edit-link'] = json_encode(
+                $this->isTypo3V13()
+                    ? ['href' => $editUrl]
+                    : ['url' => $this->buildEditUrl('record_edit_contextual', $request, (int)$currentPage['uid']), 'edit-url' => $editUrl],
+                JSON_THROW_ON_ERROR
+            );
         }
 
         $buttons = $event->getButtons();
@@ -129,16 +126,20 @@ final class VisualEditorButtonBarListener
         $event->setButtons($buttons);
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function getLabels(): array
+    private function renderPanel(ServerRequestInterface $request): string
     {
-        $labels = [];
-        foreach (self::LABELS as $key => $label) {
-            $labels['yoast-seo-visual-editor.' . $key] = $this->getLanguageService()->sL($label);
-        }
-        return $labels;
+        $view = $this->viewFactory->create(new ViewFactoryData(
+            templatePathAndFilename: self::PANEL_TEMPLATE,
+            request: $request,
+        ));
+        $view->assignMultiple([
+            'lll' => self::LANGUAGE_FILE,
+            'analysisTypes' => $this->features->isFeatureEnabled('yoastSeoInclusiveLanguage')
+                ? ['seo', 'readability', 'inclusiveLanguage']
+                : ['seo', 'readability'],
+            'isTypo3V13' => $this->isTypo3V13(),
+        ]);
+        return $view->render();
     }
 
     // Same checks as the visual editor's own page properties button
@@ -186,10 +187,5 @@ final class VisualEditorButtonBarListener
     private function getBackendUser(): BackendUserAuthentication
     {
         return $GLOBALS['BE_USER'];
-    }
-
-    private function getLanguageService(): LanguageService
-    {
-        return $GLOBALS['LANG'];
     }
 }

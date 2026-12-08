@@ -16,4 +16,10 @@ declare module "@typo3/backend/storage/client.js" {
   export default Client
 }
 
-declare const TYPO3: { lang?: Record<string, string> }
+declare module "@typo3/backend/storage/browser-session.js" {
+  const BrowserSession: {
+    get(key: string): string | null
+    set(key: string, value: string): void
+  }
+  export default BrowserSession
+}
