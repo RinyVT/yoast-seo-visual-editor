@@ -1,0 +1,50 @@
+{
+    "name": "maxserv/yoast-seo-visual-editor",
+    "description": "Yoast SEO analysis in the TYPO3 visual editor",
+    "license": "GPL-3.0-or-later",
+    "type": "typo3-cms-extension",
+    "keywords": [
+        "TYPO3 CMS",
+        "Yoast",
+        "SEO",
+        "Visual editor"
+    ],
+    "authors": [
+        {
+            "name": "Team MaxServ",
+            "email": "support@maxserv.com",
+            "homepage": "https://maxserv.com"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "friendsoftypo3/visual-editor": "^1.12",
+        "typo3/cms-backend": "^13.4.22 || ^14.3",
+        "typo3/cms-core": "^13.4.22 || ^14.3",
+        "yoast-seo-for-typo3/yoast_seo": "^12.3"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.60",
+        "typo3/coding-standards": "^0.8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "MaxServ\\YoastSeoVisualEditor\\": "Classes/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "typo3/class-alias-loader": true,
+            "typo3/cms-composer-installers": true
+        },
+        "bin-dir": ".Build/bin",
+        "sort-packages": true,
+        "vendor-dir": ".Build/vendor"
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "yoast_seo_visual_editor",
+            "web-dir": ".Build/public"
+        }
+    }
+}

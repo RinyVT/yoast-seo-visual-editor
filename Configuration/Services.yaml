@@ -1,0 +1,13 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  MaxServ\YoastSeoVisualEditor\:
+    resource: '../Classes/*'
+
+  MaxServ\YoastSeoVisualEditor\EventListener\VisualEditorButtonBarListener:
+    tags:
+      - name: event.listener
+        identifier: 'yoast-seo-visual-editor/backend/button-bar'

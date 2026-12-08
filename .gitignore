@@ -1,0 +1,4 @@
+/.Build/
+/composer.lock
+/Build/typescript/node_modules/
+/.php-cs-fixer.cache

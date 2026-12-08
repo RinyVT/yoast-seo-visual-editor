@@ -1,0 +1,28 @@
+{
+	"compilerOptions": {
+		"pretty": true,
+		"target": "es2020",
+		"module": "es2020",
+		"rootDir": "./src",
+		"moduleResolution": "bundler",
+		"paths": {
+			"@maxserv/yoast-seo-visual-editor/*": ["./src/*"],
+			"@yoast/yoast-seo-for-typo3/*": ["../../.Build/vendor/yoast-seo-for-typo3/yoast_seo/Resources/Private/TypeScript/*"]
+		},
+		"typeRoots": ["node_modules/@types", "types"],
+		"outDir": "../../Resources/Public/JavaScript",
+		"esModuleInterop": true,
+		"forceConsistentCasingInFileNames": true,
+		"strict": true,
+		"alwaysStrict": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"exactOptionalPropertyTypes": true,
+		"noImplicitReturns": true,
+		"noFallthroughCasesInSwitch": true,
+		"noUncheckedIndexedAccess": true,
+		"noPropertyAccessFromIndexSignature": true,
+		"isolatedModules": true
+	},
+	"include": ["src/**/*"]
+}
