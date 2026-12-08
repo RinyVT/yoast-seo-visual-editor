@@ -5,10 +5,7 @@ const DEFAULT_WIDTH = 400;
 const MIN_WIDTH = 320;
 const MAX_WIDTH_RATIO = 0.6;
 const KEYBOARD_STEP = 16;
-/**
- * Makes the panel resizable by pointer and arrow keys; double click resets.
- * The width is stored on the handle's aria-valuenow and applied as a CSS property.
- */
+// The width is stored on the handle's aria-valuenow and applied as a CSS property
 export default function initializeResize(handle) {
     const width = () => Number(handle.getAttribute("aria-valuenow"));
     const save = () => Client.set(WIDTH_KEY, String(width()));
@@ -36,7 +33,8 @@ export default function initializeResize(handle) {
         startWidth = width();
         handle.setPointerCapture(event.pointerId);
         handle.addEventListener("pointermove", move);
-        handle.addEventListener("pointerup", stop, { once: true });
+        // Follows pointerup as well as pointercancel
+        handle.addEventListener("lostpointercapture", stop, { once: true });
         document.body.classList.add("yoast-visual-editor-resizing");
     });
     handle.addEventListener("keydown", (event) => {
@@ -51,5 +49,6 @@ export default function initializeResize(handle) {
         Client.unset(WIDTH_KEY);
         apply(DEFAULT_WIDTH);
     });
+    window.addEventListener("resize", () => apply(width()));
     apply(Number(Client.get(WIDTH_KEY)) || DEFAULT_WIDTH);
 }

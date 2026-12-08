@@ -1,6 +1,7 @@
 import { extractBody } from "@maxserv/yoast-seo-visual-editor/visual-editor/content.js";
 import Highlighter from "@maxserv/yoast-seo-visual-editor/visual-editor/highlight.js";
 import Panel, { TOGGLE_SELECTOR } from "@maxserv/yoast-seo-visual-editor/visual-editor/panel.js";
+import DocumentService from "@typo3/core/document-service.js";
 import { onMessage } from "@typo3/visual-editor/Shared/iframe-messaging.js";
 import { showHiddenActive } from "@typo3/visual-editor/Shared/local-stores.js";
 import analysis from "@yoast/yoast-seo-for-typo3/analysis.js";
@@ -24,16 +25,18 @@ class VisualEditor {
         this.languageId = 0;
         this.activeMarkerId = null;
         this.lastAnalysis = null;
+        this.isPluginInitialized = false;
     }
-    initialize(configuration) {
+    /**
+     * @param configuration Of the page the module was loaded with, which may have no Yoast SEO;
+     *                      what gets analysed is the configuration on the toggle
+     */
+    async initialize(configuration) {
+        // The module can be imported before the panel in the footer is parsed
+        await DocumentService.ready();
         this.iframe = document.querySelector("iframe.visual-editor-iframe");
-        // Initialise first: the panel reads the stored configuration
-        yoastPlugin.initialize(configuration, this.bodyLoader());
-        if (!YoastConfiguration.isAnalysisEnabled()) {
-            // yoastPlugin skips these then, but a page navigated to later may have the analysis enabled
-            new StatusIcon().init();
-            new AnalysisResult().init();
-        }
+        // Before the panel, which reads the stored configuration
+        this.reload();
         this.panel = new Panel(this.iframe);
         if (!this.iframe)
             return;
@@ -73,9 +76,20 @@ class VisualEditor {
         this.panel?.sync();
     }
     reload() {
-        const configuration = document.querySelector(TOGGLE_SELECTOR)?.dataset["yoastConfiguration"];
-        if (configuration) {
-            yoastPlugin.reload(JSON.parse(configuration), this.bodyLoader());
+        const json = document.querySelector(TOGGLE_SELECTOR)?.dataset["yoastConfiguration"];
+        if (!json)
+            return;
+        const configuration = JSON.parse(json);
+        if (this.isPluginInitialized) {
+            yoastPlugin.reload(configuration, this.bodyLoader());
+            return;
+        }
+        this.isPluginInitialized = true;
+        yoastPlugin.initialize(configuration, this.bodyLoader());
+        if (!YoastConfiguration.isAnalysisEnabled()) {
+            // yoastPlugin skips these then, but a page navigated to later may have the analysis enabled
+            new StatusIcon().init();
+            new AnalysisResult().init();
         }
     }
     onMarkerChange({ id, active }) {

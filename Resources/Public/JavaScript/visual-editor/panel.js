@@ -17,8 +17,8 @@ export default class Panel {
         initializeResize(this.element.querySelector(".yoast-visual-editor-resize"));
         this.onStateChange(store.getState());
         store.subscribe((state) => this.onStateChange(state));
-        this.applyAvailability();
-        this.setOpen(BrowserSession.get(STATE_KEY) === "open");
+        this.sync();
+        window.addEventListener("resize", () => this.alignTop());
         // Delegated, because the visual editor replaces the doc header on navigation
         document.addEventListener("click", (event) => {
             if (event.target.closest?.(TOGGLE_SELECTOR)) {
@@ -71,6 +71,8 @@ export default class Panel {
         const preview = toggle?.dataset["yoastSnippetPreview"] === "1";
         this.element.dataset["analysis"] = String(analysis);
         this.element.dataset["preview"] = String(preview);
+        // The tab module skips disabled tabs in its arrow key navigation
+        this.element.querySelector('[data-yoast-tab="preview"]').disabled = !preview;
         const active = this.element.querySelector(".nav-link.active")?.dataset["yoastTab"];
         if (!analysis && active !== "preview") {
             this.activate("preview");
@@ -91,6 +93,8 @@ export default class Panel {
             const active = tab.dataset["yoastTab"] === name;
             tab.classList.toggle("active", active);
             tab.setAttribute("aria-selected", String(active));
+            // The tab module's roving tabindex
+            tab.tabIndex = active ? 0 : -1;
             this.element.querySelector(`[data-yoast-pane="${tab.dataset["yoastTab"]}"]`).classList.toggle("active", active);
         });
     }
@@ -100,8 +104,7 @@ export default class Panel {
             // Marks of a closed panel could not be switched off anymore
             this.switchOffMarks();
         }
-        // Align with the editor area, below the doc header's button row
-        this.element.style.top = (this.iframe?.parentElement?.getBoundingClientRect().top ?? 0) + "px";
+        this.alignTop();
         // Shrink the editor next to the panel instead of covering it
         if (this.iframe?.parentElement) {
             this.iframe.parentElement.style.marginRight = open ? `var(${WIDTH_PROPERTY})` : "";
@@ -111,6 +114,10 @@ export default class Panel {
         toggle?.setAttribute("aria-pressed", String(open));
         if (persist)
             BrowserSession.set(STATE_KEY, open ? "open" : "closed");
+    }
+    // Align with the editor area, below the doc header's button row
+    alignTop() {
+        this.element.style.top = (this.iframe?.parentElement?.getBoundingClientRect().top ?? 0) + "px";
     }
     switchOffMarks() {
         document.dispatchEvent(new CustomEvent("yoast-marker-change", { detail: { active: false } }));

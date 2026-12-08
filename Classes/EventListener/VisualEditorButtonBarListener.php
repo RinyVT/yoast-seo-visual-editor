@@ -61,8 +61,9 @@ final class VisualEditorButtonBarListener
 
     public function __invoke(ModifyButtonBarEvent $event): void
     {
-        $request = $event->getRequest();
-        $module = $request->getAttribute('module');
+        // v13's event has no getRequest()
+        $request = method_exists($event, 'getRequest') ? $event->getRequest() : ($GLOBALS['TYPO3_REQUEST'] ?? null);
+        $module = $request?->getAttribute('module');
         if (!$module instanceof ModuleInterface || $module->getIdentifier() !== self::VISUAL_EDITOR_MODULE) {
             return;
         }
@@ -72,17 +73,18 @@ final class VisualEditorButtonBarListener
         // The visual editor can show several languages side by side; the panel analyses the first one
         $languageId = $moduleData instanceof ModuleData ? (int)($moduleData->get('languages')[0] ?? 0) : 0;
         $currentPage = $this->pageDataService->getCurrentPage($pageId, $languageId);
-        if (!is_array($currentPage) || !$this->visibilityChecker->shouldShowHeader($pageId, $currentPage)) {
-            return;
-        }
+        $isAvailable = is_array($currentPage) && $this->visibilityChecker->shouldShowHeader($pageId, $currentPage);
 
         $requestData = new RequestData($pageId, $languageId);
-        $additionalConfiguration = $this->snippetPreviewConfigurationBuilder->buildConfigurationForPage($pageId, $currentPage, $languageId);
+        $additionalConfiguration = $isAvailable
+            ? $this->snippetPreviewConfigurationBuilder->buildConfigurationForPage($pageId, $currentPage, $languageId)
+            : [];
+        // Also without Yoast SEO on this page: the editor can navigate to a page that has it without a reload
         if (!$this->isInitialized) {
             $this->isInitialized = true;
             $this->snippetPreviewService->buildSnippetPreview(
                 $requestData,
-                $currentPage,
+                $currentPage ?? [],
                 $additionalConfiguration,
                 '@maxserv/yoast-seo-visual-editor/visual-editor.js',
             );
@@ -93,6 +95,9 @@ final class VisualEditorButtonBarListener
             }
             // The visual editor only swaps the doc header on navigation, so the panel outlives it
             $this->pageRenderer->addFooterData($this->renderPanel($request));
+        }
+        if (!$isAvailable) {
+            return;
         }
 
         $attributes = [
