@@ -68,9 +68,20 @@
   gap: 4px;
 }
 
+/* Stands out from the panel, which already uses the default card background */
 .yoast-visual-editor-panel .card {
-  background: #fff;
-  overflow: hidden;
+  --typo3-card-bg: var(--typo3-surface-container-lowest, #fff);
+}
+
+/* yoast_seo's result lists hardcode a white background, unreadable in dark mode */
+.yoast-visual-editor-panel yoast-analysis-result :is(div, button[aria-expanded], button[aria-expanded]:active) {
+  background-color: transparent;
+}
+
+/* Their headings and chevrons are dark too, the headings with !important */
+.yoast-visual-editor-panel yoast-analysis-result button[aria-expanded] * {
+  color: var(--typo3-card-color) !important;
+  fill: currentColor;
 }
 
 .yoast-visual-editor-panel .card-header {
