@@ -62,7 +62,9 @@ final class VisualEditorButtonBarListener
     public function __invoke(ModifyButtonBarEvent $event): void
     {
         // v13's event has no getRequest()
-        $request = method_exists($event, 'getRequest') ? $event->getRequest() : ($GLOBALS['TYPO3_REQUEST'] ?? null);
+        $request = method_exists($event, 'getRequest') // @phpstan-ignore function.alreadyNarrowedType, function.impossibleType (result depends on the TYPO3 major)
+            ? $event->getRequest()
+            : ($GLOBALS['TYPO3_REQUEST'] ?? null);
         $module = $request?->getAttribute('module');
         if (!$module instanceof ModuleInterface || $module->getIdentifier() !== self::VISUAL_EDITOR_MODULE) {
             return;

@@ -1,0 +1,10 @@
+includes:
+  - ../.Build/vendor/saschaegerer/phpstan-typo3/extension.neon
+
+parameters:
+  level: 6
+  paths:
+    - ../Classes
+    - ../Configuration
+  # Code is analysed against TYPO3 13 and 14; ignores for one major are unmatched on the other
+  reportUnmatchedIgnoredErrors: false
