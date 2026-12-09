@@ -1,0 +1,15 @@
+{
+    "name": "maxserv/yoast-seo-visual-editor-sitepackage",
+    "description": "Sitepackage for the yoast_seo_visual_editor DDEV environment",
+    "license": "GPL-3.0-or-later",
+    "type": "typo3-cms-extension",
+    "require": {
+        "friendsoftypo3/visual-editor": "*",
+        "typo3/cms-fluid-styled-content": "^13.4 || ^14.3"
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "sitepackage"
+        }
+    }
+}

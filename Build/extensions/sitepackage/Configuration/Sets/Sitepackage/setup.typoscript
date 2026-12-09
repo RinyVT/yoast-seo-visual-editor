@@ -1,0 +1,12 @@
+page = PAGE
+page.10 = PAGEVIEW
+page.10.paths.0 = EXT:sitepackage/Resources/Private/Templates/
+
+lib.dynamicContent = CONTENT
+lib.dynamicContent {
+  table = tt_content
+  select {
+    orderBy = sorting
+    where = {#colPos}=0
+  }
+}

@@ -1,0 +1,5 @@
+#!/bin/bash
+
+## Description: Install a fresh TYPO3 13 with this extension and demo content
+
+/mnt/ddev_config/scripts/install-typo3.sh 13

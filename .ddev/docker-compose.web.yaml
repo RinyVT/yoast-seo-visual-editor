@@ -1,0 +1,21 @@
+services:
+  web:
+    environment:
+      - TYPO3_CONTEXT=Development
+      - TYPO3_DB_DRIVER=mysqli
+      - TYPO3_DB_USERNAME=root
+      - TYPO3_DB_PASSWORD=root
+      - TYPO3_DB_HOST=db
+      - TYPO3_DB_PORT=3306
+      - TYPO3_SETUP_ADMIN_USERNAME=admin
+      - TYPO3_SETUP_ADMIN_EMAIL=admin@example.com
+      - TYPO3_SETUP_ADMIN_PASSWORD=Password:joh316
+      - TYPO3_PROJECT_NAME=EXT:yoast_seo_visual_editor Dev Environment
+      - TYPO3_SERVER_TYPE=apache
+    volumes:
+      - type: bind
+        source: ../
+        target: /var/www/yoast_seo_visual_editor
+        consistency: cached
+      - ../.Build/v13:/var/www/html/v13
+      - ../.Build/v14:/var/www/html/v14

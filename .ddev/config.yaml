@@ -1,0 +1,16 @@
+name: yoast-seo-ve
+type: php
+docroot: public
+php_version: "8.2"
+webserver_type: apache-fpm
+xdebug_enabled: false
+no_project_mount: true
+additional_hostnames:
+  - v13.yoast-seo-ve
+  - v14.yoast-seo-ve
+database:
+  type: mariadb
+  version: "10.11"
+composer_version: "2"
+performance_mode: none
+disable_upload_dirs_warning: true

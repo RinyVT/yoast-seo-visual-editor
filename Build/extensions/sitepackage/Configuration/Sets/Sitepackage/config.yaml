@@ -1,0 +1,4 @@
+name: maxserv/yoast-seo-visual-editor-sitepackage
+label: 'Sitepackage for the yoast_seo_visual_editor DDEV environment'
+dependencies:
+  - typo3/fluid-styled-content

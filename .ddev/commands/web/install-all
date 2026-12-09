@@ -1,0 +1,7 @@
+#!/bin/bash
+
+## Description: Install fresh TYPO3 13 and 14 instances
+
+set -e
+/mnt/ddev_config/scripts/install-typo3.sh 13
+/mnt/ddev_config/scripts/install-typo3.sh 14
