@@ -2,3 +2,4 @@
 /composer.lock
 /Build/typescript/node_modules/
 /.php-cs-fixer.cache
+/.ddev/docker-compose.yoast-seo.yaml
