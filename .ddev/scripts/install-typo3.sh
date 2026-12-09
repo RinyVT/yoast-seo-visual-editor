@@ -15,14 +15,18 @@ composer config repositories.yoast_seo_visual_editor path "$EXT_DIR" -d "$DIR"
 composer config repositories.sitepackage path "$EXT_DIR/Build/extensions/sitepackage" -d "$DIR"
 composer config --no-plugins allow-plugins.typo3/cms-composer-installers true -d "$DIR"
 composer config --no-plugins allow-plugins.typo3/class-alias-loader true -d "$DIR"
-composer req "typo3/minimal:^$1" "typo3/cms-lowlevel:^$1" "typo3/cms-setup:^$1" maxserv/yoast-seo-visual-editor:'*@dev' maxserv/yoast-seo-visual-editor-sitepackage:'*@dev' --no-progress -n -d "$DIR"
+# v13 fluid_styled_content templates lack f:render.text, so the addon is needed for inline editing
+EXTRA_PACKAGES=()
+[ "$1" = 13 ] && EXTRA_PACKAGES+=(andersundsehr/visual-editor-fluid-styled-content-addon:^1.0)
+composer req "typo3/minimal:^$1" "typo3/cms-lowlevel:^$1" "typo3/cms-setup:^$1" maxserv/yoast-seo-visual-editor:'*@dev' maxserv/yoast-seo-visual-editor-sitepackage:'*@dev' "${EXTRA_PACKAGES[@]}" --no-progress -n -d "$DIR"
 
 cd "$DIR"
 
 mysql -h db -u root -proot -e "DROP DATABASE IF EXISTS ${VERSION}; CREATE DATABASE ${VERSION};"
 vendor/bin/typo3 setup -n --dbname="$VERSION" --password="$TYPO3_DB_PASSWORD" --create-site="$SITE_URL" --admin-user-password="$TYPO3_SETUP_ADMIN_PASSWORD"
 
-# v14 setup also writes site TypoScript that replaces the sitepackage PAGE
+# Setup writes TypoScript (v13: sys_template record, v14: site files) that replaces the sitepackage PAGE
+mysql -h db -u root -proot "$VERSION" -e "DELETE FROM sys_template;"
 rm -f config/sites/main/*.typoscript
 cat > config/sites/main/config.yaml <<YAML
 base: '${SITE_URL}'

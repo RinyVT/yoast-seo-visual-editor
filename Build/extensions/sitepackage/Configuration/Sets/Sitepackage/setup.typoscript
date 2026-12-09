@@ -1,3 +1,6 @@
+# v13 only (skipped when absent): the addon's own include is ignored with site sets
+@import 'EXT:visual_editor_fluid_styled_content_addon/Configuration/TypoScript/setup.typoscript'
+
 page = PAGE
 page.10 = PAGEVIEW
 page.10.paths.0 = EXT:sitepackage/Resources/Private/Templates/
