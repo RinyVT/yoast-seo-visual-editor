@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file, following
 [Keep a Changelog](https://keepachangelog.com) and [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## [0.1.2] - 2026-12-21
 
 ### Fixed
 
