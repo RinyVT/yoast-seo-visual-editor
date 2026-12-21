@@ -73,8 +73,8 @@
   --typo3-card-bg: var(--typo3-surface-container-lowest, #fff);
 }
 
-/* yoast_seo's result lists hardcode a white background, unreadable in dark mode */
-.yoast-visual-editor-panel yoast-analysis-result :is(div, button[aria-expanded], button[aria-expanded]:active) {
+/* yoast_seo's result lists hardcode a white background, unreadable in dark mode; the spinner dots are drawn with theirs */
+.yoast-visual-editor-panel yoast-analysis-result :is(div:not(.bounce), button[aria-expanded], button[aria-expanded]:active) {
   background-color: transparent;
 }
 

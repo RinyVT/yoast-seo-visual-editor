@@ -19,6 +19,7 @@
     "require": {
         "php": "^8.2",
         "friendsoftypo3/visual-editor": "^1.12",
+        "maxserv/frontend-request": "^2.0.2",
         "typo3/cms-backend": "^13.4.22 || ^14.3",
         "typo3/cms-core": "^13.4.22 || ^14.3",
         "yoast-seo-for-typo3/yoast_seo": "^12.3"

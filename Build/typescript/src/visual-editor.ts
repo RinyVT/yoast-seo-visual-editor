@@ -53,7 +53,7 @@ class VisualEditor {
     document.addEventListener("yoast-marker-change", (event) => this.onMarkerChange((event as CustomEvent).detail))
     store.subscribe((state) => this.onStateChange(state))
     // Dispatched after the visual editor saved page fields, e.g. the title the preview shows
-    const onPageSaved = () => this.reload()
+    const onPageSaved = () => void this.reloadWithFreshConfiguration()
     window.top?.document.addEventListener("typo3:pagetree:refresh", onPageSaved)
     window.addEventListener("pagehide", () => window.top?.document.removeEventListener("typo3:pagetree:refresh", onPageSaved), {
       once: true,
@@ -94,6 +94,26 @@ class VisualEditor {
       new StatusIcon().init()
       new AnalysisResult().init()
     }
+  }
+
+  // The toggle's configuration, e.g. the focus keyphrase, is from when the doc header was rendered
+  private async reloadWithFreshConfiguration(): Promise<void> {
+    const { pageId, languageId } = this
+    try {
+      const response = await fetch(window.location.href)
+      const json = response.ok
+        ? new DOMParser()
+            .parseFromString(await response.text(), "text/html")
+            .querySelector<HTMLElement>(TOGGLE_SELECTOR)?.dataset["yoastConfiguration"]
+        : undefined
+      // Navigated to another page meanwhile, which onPageChanged() reloads
+      if (pageId !== this.pageId || languageId !== this.languageId) return
+      const toggle = document.querySelector<HTMLElement>(TOGGLE_SELECTOR)
+      if (json && toggle) toggle.dataset["yoastConfiguration"] = json
+    } catch (error) {
+      console.error("yoast-seo-visual-editor could not refetch the configuration", error)
+    }
+    this.reload()
   }
 
   private onMarkerChange({ id, active }: { id?: string; active: boolean }) {

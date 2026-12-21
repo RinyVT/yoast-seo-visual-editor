@@ -18,6 +18,7 @@ $EM_CONF[$_EXTKEY] = [
     'version' => '0.1.1',
     'constraints' => [
         'depends' => [
+            'frontend_request' => '2.0.2-2.99.99',
             'typo3' => '13.4.22-14.3.99',
             'visual_editor' => '1.12.0-1.99.99',
             'yoast_seo' => '12.3.0-12.99.99',

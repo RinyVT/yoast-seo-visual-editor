@@ -3,6 +3,14 @@
 All notable changes to this project are documented in this file, following
 [Keep a Changelog](https://keepachangelog.com) and [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- Analysis after saving page fields used the old focus keyphrase, synonyms and cornerstone setting
+- Loading spinner in the analysis results was invisible
+- Old SEO title and description after saving page fields, by requiring maxserv/frontend-request 2.0.2
+
 ## 0.1.1 - 2026-12-09
 
 ### Fixed
